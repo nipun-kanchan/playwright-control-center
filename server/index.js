@@ -110,6 +110,53 @@ app.get('/api/runs', async (_req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+app.get('/api/runs/:runId/logs', async (req, res) => {
+  if (!configured()) return res.status(400).json({ error: 'GitHub is not configured.' });
+  try {
+    const jobsResponse = await fetch(api(`/actions/runs/${req.params.runId}/jobs?per_page=100`), { headers: headers() });
+    const jobsData = await jobsResponse.json();
+    if (!jobsResponse.ok) return res.status(jobsResponse.status).json({ error: jobsData.message });
+
+    const jobs = [];
+    for (const job of jobsData.jobs || []) {
+      const steps = (job.steps || []).map(step => ({
+        name: step.name,
+        status: step.status,
+        conclusion: step.conclusion,
+        started_at: step.started_at,
+        completed_at: step.completed_at,
+        number: step.number
+      }));
+      jobs.push({
+        id: job.id,
+        name: job.name,
+        status: job.status,
+        conclusion: job.conclusion,
+        started_at: job.started_at,
+        completed_at: job.completed_at,
+        runner_name: job.runner_name,
+        steps
+      });
+    }
+
+    let textLogs = '';
+    const logsResponse = await fetch(api(`/actions/runs/${req.params.runId}/logs`), {
+      headers: { ...headers(), Accept: 'application/vnd.github+json' },
+      redirect: 'follow'
+    });
+    if (logsResponse.ok) {
+      if (logsResponse.headers.get('content-type')?.includes('application/json')) {
+        const logsData = await logsResponse.json();
+        textLogs = logsData.message || '';
+      } else {
+        textLogs = 'GitHub redirected the full run log as a downloadable archive. Use the downloaded archive for raw job output.';
+      }
+    }
+
+    res.json({ jobs, textLogs });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 app.get('/api/artifacts/:runId', async (req, res) => {
   if (!configured()) return res.status(400).json({ error: 'GitHub is not configured.' });
   try {
