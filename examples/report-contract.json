@@ -1,0 +1,31 @@
+{
+  "runId": 123456789,
+  "summary": {
+    "total": 120,
+    "passed": 112,
+    "failed": 5,
+    "skipped": 3,
+    "durationMs": 98432
+  },
+  "suites": [
+    {
+      "name": "Authentication",
+      "total": 20,
+      "passed": 19,
+      "failed": 1,
+      "skipped": 0
+    }
+  ],
+  "tests": [
+    {
+      "id": "TC-001",
+      "title": "User can sign in",
+      "status": "passed",
+      "durationMs": 4200,
+      "tags": [
+        "@smoke",
+        "@auth"
+      ]
+    }
+  ]
+}
